@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Event & Hobby Finder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.1/lucide.min.js" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .tile-hover {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .tile-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        /* Simple spinner animation */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spinner {
+            border: 3px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #3b82f6;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2 text-blue-600">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                <h1 class="text-xl font-bold tracking-tight text-slate-900">Discover<span class="text-blue-600">Local</span></h1>
+            </div>
+            <p class="text-sm text-slate-500 hidden sm:block">Powered by Gemini AI</p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-5xl mx-auto px-6 py-10 w-full">
+        
+        <!-- Hero / Search Section -->
+        <div class="text-center mb-12">
+            <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4">Find your next passion locally.</h2>
+            <p class="text-slate-600 mb-8 max-w-2xl mx-auto">Enter your hobby, profession, or interest along with your postcode. Our AI will search for relevant events, meetups, and places near you.</p>
+            
+            <div class="bg-white p-4 rounded-2xl shadow-md border border-slate-100 max-w-3xl mx-auto">
+                <form id="search-form" class="flex flex-col md:flex-row gap-4">
+                    <div class="flex-grow relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        </div>
+                        <input type="text" id="hobby" required placeholder="e.g. Photography, Coding, Yoga..." 
+                            class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors">
+                    </div>
+                    
+                    <div class="w-full md:w-1/3 relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                        </div>
+                        <input type="text" id="postcode" required placeholder="Postcode / Zip" 
+                            class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors">
+                    </div>
+                    
+                    <button type="submit" id="submit-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-6 rounded-xl transition-colors flex items-center justify-center gap-2 min-w-[140px]">
+                        <span>Find Events</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- States -->
+        <div id="loading-state" class="hidden flex-col items-center justify-center py-16">
+            <div class="spinner mb-4"></div>
+            <p class="text-slate-500 font-medium animate-pulse">Scouring the area for the best events...</p>
+        </div>
+
+        <div id="error-state" class="hidden bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl max-w-2xl mx-auto mb-8 text-center">
+            <p id="error-message">Something went wrong. Please try again later.</p>
+        </div>
+
+        <!-- Results Grid -->
+        <div id="results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Tiles will be injected here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="text-center py-16 hidden">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 text-slate-400 mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>
+            </div>
+            <h3 class="text-lg font-medium text-slate-900 mb-1">No events to display yet</h3>
+            <p class="text-slate-500">Search for a hobby and location above to get started.</p>
+        </div>
+
+    </main>
+
+    <!-- AI Feature Modal -->
+    <div id="ai-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden items-center justify-center z-50 p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl transform scale-95 transition-transform duration-300" id="ai-modal-content">
+            <div class="flex justify-between items-start mb-4">
+                <h3 id="ai-modal-title" class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                    ✨ AI Assistant
+                </h3>
+                <button id="close-modal-btn" class="text-slate-400 hover:text-slate-600 transition-colors bg-slate-100 hover:bg-slate-200 rounded-full p-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div id="ai-modal-body" class="text-slate-700 min-h-[120px] flex flex-col justify-center">
+                <!-- Content injected here -->
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-white border-t border-slate-200 mt-auto">
+        <div class="max-w-5xl mx-auto px-6 py-6 text-center text-sm text-slate-500">
+            &copy; <span id="year"></span> DiscoverLocal. Built for the community.
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        // Environment provided API Key
+        const apiKey = "AQ.Ab8RN6KUeT_SsscUVblCPVDbvsSpRnVGP_dZIH-fcSUrVQ9d3w";
+        
+        const form = document.getElementById('search-form');
+        const hobbyInput = document.getElementById('hobby');
+        const postcodeInput = document.getElementById('postcode');
+        const submitBtn = document.getElementById('submit-btn');
+        const loadingState = document.getElementById('loading-state');
+        const errorState = document.getElementById('error-state');
+        const errorMessage = document.getElementById('error-message');
+        const resultsGrid = document.getElementById('results-grid');
+        const emptyState = document.getElementById('empty-state');
+
+        // Modal DOM elements
+        const aiModal = document.getElementById('ai-modal');
+        const aiModalTitle = document.getElementById('ai-modal-title');
+        const aiModalBody = document.getElementById('ai-modal-body');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const aiModalContent = document.getElementById('ai-modal-content');
+
+        // Show empty state initially
+        if(resultsGrid.children.length === 0) {
+            emptyState.classList.remove('hidden');
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const hobby = hobbyInput.value.trim();
+            const postcode = postcodeInput.value.trim();
+            
+            if (!hobby || !postcode) return;
+
+            // Update UI State
+            errorState.classList.add('hidden');
+            emptyState.classList.add('hidden');
+            resultsGrid.innerHTML = '';
+            loadingState.classList.remove('hidden');
+            loadingState.classList.add('flex');
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-70', 'cursor-not-allowed');
+
+            try {
+                const events = await fetchEvents(hobby, postcode);
+                renderEvents(events);
+            } catch (err) {
+                errorMessage.textContent = "We couldn't fetch events right now. Please check your connection or try a different search.";
+                errorState.classList.remove('hidden');
+            } finally {
+                loadingState.classList.add('hidden');
+                loadingState.classList.remove('flex');
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+                
+                if(resultsGrid.children.length === 0 && errorState.classList.contains('hidden')) {
+                    emptyState.classList.remove('hidden');
+                }
+            }
+        });
+
+        async function fetchEvents(hobby, postcode) {
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            
+            const prompt = `Find 5 to 6 upcoming or highly typical/recurring events, meetups, venues, or classes related to "${hobby}" near the postcode "${postcode}". Provide realistic, specific suggestions. Do not use markdown backticks in the response.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { 
+                    parts: [{ text: "You are a local event and venue finder assistant. You MUST respond ONLY with a raw JSON array of objects. Do not wrap the JSON in markdown blocks like ```json. Each object must have 'title', 'description', 'location', 'dateOrSchedule', and 'type' (e.g., 'Class', 'Meetup', 'Venue')." }] 
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                title: { type: "STRING" },
+                                description: { type: "STRING" },
+                                location: { type: "STRING" },
+                                dateOrSchedule: { type: "STRING" },
+                                type: { type: "STRING" }
+                            },
+                            required: ["title", "description", "location", "dateOrSchedule", "type"]
+                        }
+                    }
+                }
+            };
+
+            // Implement exponential backoff (retries: 5, delays: 1s, 2s, 4s, 8s, 16s)
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            let lastError;
+
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    
+                    // Extract text content
+                    const jsonString = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    
+                    if (!jsonString) {
+                        throw new Error("Invalid response format from Gemini");
+                    }
+
+                    return JSON.parse(jsonString);
+
+                } catch (error) {
+                    lastError = error;
+                    if (i < 4) {
+                        // Wait for the specified delay before retrying
+                        await new Promise(resolve => setTimeout(resolve, delays[i]));
+                    }
+                }
+            }
+
+            throw lastError; // Throw the last encountered error if all retries fail
+        }
+
+        // --- New AI Features ---
+        
+        function openModal() {
+            aiModal.classList.remove('hidden');
+            aiModal.classList.add('flex');
+            void aiModal.offsetWidth; // Trigger reflow
+            aiModal.classList.remove('opacity-0');
+            aiModalContent.classList.remove('scale-95');
+        }
+
+        function closeModal() {
+            aiModal.classList.add('opacity-0');
+            aiModalContent.classList.add('scale-95');
+            setTimeout(() => {
+                aiModal.classList.add('hidden');
+                aiModal.classList.remove('flex');
+            }, 300); // matches the duration-300 tailwind class
+        }
+
+        closeModalBtn.addEventListener('click', closeModal);
+        aiModal.addEventListener('click', (e) => {
+            if (e.target === aiModal) closeModal();
+        });
+
+        async function triggerAIFeature(type, event) {
+            openModal();
+            
+            let featureTitle = "";
+            let prompt = "";
+            
+            // Craft dynamic prompts using the specific event's data generated earlier
+            if (type === 'prep') {
+                featureTitle = "✨ Prep Checklist";
+                prompt = `The user is attending an event called '${event.title}' which is a ${event.type}. Description: '${event.description}'. Provide a concise, friendly, bulleted checklist of 3-5 practical things they should bring, wear, or mentally prepare for this specific event. Format it as an HTML unordered list (<ul><li>...</li></ul>). Do not use markdown wrappers. Keep it brief.`;
+            } else if (type === 'icebreaker') {
+                featureTitle = "✨ Icebreakers";
+                prompt = `The user is attending an event called '${event.title}' which is a ${event.type}. Description: '${event.description}'. Provide 3 fun, natural, low-pressure icebreaker questions they can use to start conversations with other attendees there. Format it as an HTML ordered list (<ol><li>...</li></ol>) with a short encouraging intro sentence. Do not use markdown wrappers.`;
+            }
+
+            aiModalTitle.innerHTML = featureTitle;
+            aiModalBody.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-6">
+                    <div class="spinner mb-4"></div>
+                    <p class="text-slate-500 font-medium animate-pulse text-sm">Consulting Gemini...</p>
+                </div>
+            `;
+
+            try {
+                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    systemInstruction: { parts: [{ text: "You are a helpful event assistant. Respond ONLY with the requested raw HTML snippet. Do not wrap it in markdown code blocks." }] },
+                    generationConfig: { temperature: 0.7 }
+                };
+
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error("API Error");
+                const data = await response.json();
+                
+                let htmlContent = data.candidates?.[0]?.content?.parts?.[0]?.text || "No suggestions available.";
+                
+                // Strip markdown in case the model ignores the system prompt instruction
+                htmlContent = htmlContent.replace(/```html/g, '').replace(/```/g, '').trim();
+                
+                // Add Tailwind styling classes to the injected HTML dynamically
+                htmlContent = htmlContent.replace(/<ul>/g, '<ul class="list-disc pl-5 space-y-2 text-slate-600">');
+                htmlContent = htmlContent.replace(/<ol>/g, '<ol class="list-decimal pl-5 space-y-2 text-slate-600 mt-2">');
+                
+                aiModalBody.innerHTML = `<div class="prose prose-sm prose-slate max-w-none">${htmlContent}</div>`;
+                
+            } catch (error) {
+                aiModalBody.innerHTML = `
+                    <div class="text-center py-4">
+                        <p class="text-red-500 font-medium mb-1">Failed to generate suggestions.</p>
+                        <p class="text-sm text-slate-500">Please check your connection or try again later.</p>
+                    </div>
+                `;
+            }
+        }
+
+        function renderEvents(events) {
+            if (!Array.isArray(events) || events.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            events.forEach(event => {
+                const tile = document.createElement('div');
+                tile.className = 'bg-white rounded-2xl p-6 border border-slate-200 shadow-sm tile-hover flex flex-col h-full';
+                
+                // Determine icon and color based on type
+                let typeColor = 'bg-blue-100 text-blue-700';
+                let typeIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`; // Default
+                
+                const typeStr = (event.type || '').toLowerCase();
+                if (typeStr.includes('class') || typeStr.includes('workshop')) {
+                    typeColor = 'bg-emerald-100 text-emerald-700';
+                    typeIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`;
+                } else if (typeStr.includes('meetup') || typeStr.includes('group')) {
+                    typeColor = 'bg-purple-100 text-purple-700';
+                    typeIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+                } else if (typeStr.includes('venue') || typeStr.includes('location')) {
+                    typeColor = 'bg-amber-100 text-amber-700';
+                    typeIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`;
+                }
+
+                // Also fixed the slightly malformed xmlns string from the original code here
+                tile.innerHTML = `
+                    <div class="mb-4 flex items-start justify-between gap-2">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${typeColor}">
+                            ${typeIcon}
+                            ${event.type || 'Event'}
+                        </span>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-2 leading-tight">${event.title}</h3>
+                    <p class="text-slate-600 text-sm mb-6 flex-grow">${event.description}</p>
+                    
+                    <div class="mt-auto pt-4 border-t border-slate-100 flex flex-col gap-3">
+                        <div class="flex items-start gap-2 text-sm text-slate-700">
+                            <svg class="mt-0.5 text-slate-400 shrink-0" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span class="leading-tight">${event.location}</span>
+                        </div>
+                        <div class="flex items-start gap-2 text-sm text-slate-700">
+                            <svg class="mt-0.5 text-slate-400 shrink-0" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                            <span class="leading-tight">${event.dateOrSchedule}</span>
+                        </div>
+                    </div>
+                    
+                    <!-- AI Feature Buttons appended to the bottom of each tile -->
+                    <div class="mt-4 pt-4 border-t border-slate-100 flex gap-2">
+                        <button class="prep-btn flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold py-2.5 px-3 rounded-lg transition-colors flex items-center justify-center gap-1 shadow-sm border border-indigo-100">
+                            ✨ Prep List
+                        </button>
+                        <button class="ice-btn flex-1 bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-700 text-xs font-semibold py-2.5 px-3 rounded-lg transition-colors flex items-center justify-center gap-1 shadow-sm border border-fuchsia-100">
+                            ✨ Icebreakers
+                        </button>
+                    </div>
+                `;
+                
+                // Bind event listeners dynamically to ensure they trigger the AI model correctly
+                tile.querySelector('.prep-btn').addEventListener('click', () => triggerAIFeature('prep', event));
+                tile.querySelector('.ice-btn').addEventListener('click', () => triggerAIFeature('icebreaker', event));
+
+                resultsGrid.appendChild(tile);
+            });
+        }
+    </script>
+</body>
+</html>
